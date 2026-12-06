@@ -50,7 +50,8 @@ diagnostic, so you can enable exactly what you need from the device page
 without carrying entities you will never look at.
 
 **Current rate** is the one to put on a dashboard. It follows the Time-of-Use
-or Ultra-Low Overnight schedule automatically, including Ontario holidays.
+or Ultra-Low Overnight schedule automatically, including the OEB's holiday
+schedule.
 
 Every period rate is published, for both plans, grouped under the device's
 diagnostics. That way the plans can be compared, and correcting the plan later
