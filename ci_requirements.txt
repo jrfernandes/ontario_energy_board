@@ -7,7 +7,6 @@ pytest-homeassistant-custom-component==0.13.356
 
 # Runtime requirements, mirrored from manifest.json.
 defusedxml>=0.7.1
-holidays>=0.76
 
 # Used by oeb_validation.py.
 requests

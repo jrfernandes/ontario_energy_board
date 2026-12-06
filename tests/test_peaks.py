@@ -8,7 +8,6 @@ built in America/Toronto, which is what the sensor localises to in production.
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
-from holidays import country_holidays
 import pytest
 
 from custom_components.ontario_energy_board.const import (
@@ -30,6 +29,7 @@ from custom_components.ontario_energy_board.peaks import (
     tou_active_peak,
     ulo_active_peak,
 )
+from custom_components.ontario_energy_board.tou_holidays import OntarioTouHolidays
 
 ONTARIO = ZoneInfo("America/Toronto")
 
@@ -248,19 +248,24 @@ def test_dst_spring_forward_hour_is_handled():
 
 
 def test_real_ontario_holidays_are_recognised():
-    """Guard the holidays configuration the sensor builds in production."""
-    ontario_holidays = country_holidays(
-        "CA", subdiv="ON", observed=True, categories={"public", "optional"}
-    )
+    """Guard the holidays the sensor builds in production."""
+    ontario_holidays = OntarioTouHolidays()
 
     # Family Day is an Ontario-specific statutory holiday.
     family_day = date(2024, 2, 19)
     assert family_day in ontario_holidays
     assert tou_active_peak(at(family_day, 12), ontario_holidays) == STATE_OFF_PEAK
 
-    # Boxing Day is in the "optional" category and must be included.
-    boxing_day = date(2024, 12, 26)
-    assert boxing_day in ontario_holidays
+    # Easter Monday and Remembrance Day are not on the OEB's list, and are
+    # priced as ordinary weekdays.
+    for weekday_not_holiday in (date(2027, 3, 29), date(2026, 11, 11)):
+        assert weekday_not_holiday not in ontario_holidays
+        assert tou_active_peak(at(weekday_not_holiday, 8), ontario_holidays) == (
+            STATE_ON_PEAK
+        )
+        assert ulo_active_peak(at(weekday_not_holiday, 17), ontario_holidays) == (
+            STATE_ULO_ON_PEAK
+        )
 
     # A plain working Monday must not be treated as a holiday.
     assert date(2024, 1, 15) not in ontario_holidays

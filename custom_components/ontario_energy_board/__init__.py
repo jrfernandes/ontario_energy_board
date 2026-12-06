@@ -1,21 +1,19 @@
 """The Ontario Energy Board component."""
 
-from functools import partial
 import logging
 from typing import Final
 
-from holidays import country_holidays
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, issue_registry as ir
-from homeassistant.setup import SetupPhases, async_pause_setup
 
 from .const import CONF_ULO_ENABLED, DOMAIN
 from .coordinator import (
     OntarioEnergyBoardDataUpdateCoordinator,
     company_missing_issue_id,
 )
+from .tou_holidays import OntarioTouHolidays
 
 _LOGGER: Final = logging.getLogger(__name__)
 
@@ -26,22 +24,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     """Set up the Ontario Energy Board component."""
     hass.data.setdefault(DOMAIN, {})
 
-    # Importing `holidays` builds its data tables and is slow enough to block
-    # the event loop, so it is pushed to the import executor. Doing it here
-    # rather than in each platform keeps it to once per config entry.
-    with async_pause_setup(hass, SetupPhases.WAIT_IMPORT_PACKAGES):
-        ontario_holidays = await hass.async_add_import_executor_job(
-            partial(
-                country_holidays,
-                "CA",
-                subdiv="ON",
-                observed=True,
-                categories={"public", "optional"},
-            )
-        )
-
     coordinator = OntarioEnergyBoardDataUpdateCoordinator(
-        hass, config_entry, ontario_holidays
+        hass, config_entry, OntarioTouHolidays()
     )
 
     await coordinator.async_config_entry_first_refresh()
